@@ -57,6 +57,7 @@
             -> respo.schema/Component
             :generics StoreValue
             :features :js-ffi :state
+            :open :decode
         'record-values $ %{} 'CodeEntry
           :doc "|Project the stored records in their existing traversal order for views that do not use record IDs."
           :code $ quote $ defn record-values (records)
@@ -141,6 +142,7 @@
             Map RecordKey $ Map Tag RecordValue
             -> respo.schema/Component
             :generics StateValue RecordKey RecordValue
+            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.editor
           :require
@@ -394,6 +396,7 @@
             List $ Map Tag RecordValue
             -> respo.schema/Component
             :generics StateValue RecordValue
+            :open :decode
         'style-tag $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def style-tag
             decode-map-as
@@ -592,6 +595,7 @@
           :schema $ quote $ Fn (Map Tag V)
             -> $ Option Number
             :generics V
+            :open :decode
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             {}
@@ -653,7 +657,7 @@
               (:none)
                 = year $ get-year 0
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Value) Number (-> Bool) (:generics Value) (:features :js-ffi)
+          :schema $ quote $ Fn (Map Tag Value) Number (-> Bool) (:generics Value) (:features :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.util
           :require $ app.js-adapter :refer $ DateYearHost
