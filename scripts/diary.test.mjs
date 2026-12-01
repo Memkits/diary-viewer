@@ -5,7 +5,8 @@ import * as c from '../js-out/calcit.core.mjs';
 import { split_words, split_words_comma } from '../js-out/app.util.string.mjs';
 import { week_key, weekday } from '../js-out/app.js-adapter.mjs';
 import { get_year } from '../js-out/app.util.mjs';
-import { record_values } from '../js-out/app.comp.container.mjs';
+import { comp_container, record_values } from '../js-out/app.comp.container.mjs';
+import { new_reel } from '../js-out/reel.typed.mjs';
 import { comp_viewer } from '../js-out/app.comp.viewer.mjs';
 import { comp_editor } from '../js-out/app.comp.editor.mjs';
 import { comp_food_analysis } from '../js-out/app.comp.food-analysis.mjs';
@@ -17,6 +18,17 @@ import { make_string } from '../js-out/respo.render.html.mjs';
 
 const t = c.init_tags(['date', 'time', 'food', 'place', 'name', 'home', 'data', 'records', 'router', 'states', 'event', 'children', 'click', 'store', 'node', 'tag', 'mood', 'text']);
 const map = c._$n__$M_;
+
+test('unknown route renders its fallback for missing or nil pages', () => {
+  const { unknown, page } = c.init_tags(['unknown', 'page']);
+  const base = [t.states, map(), t.records, map(), t.router, map(t.name, unknown)];
+  for (const suffix of [[], [page, null]]) {
+    assert.match(make_string(comp_container(new_reel(map(...base, ...suffix)), () => {})), />Else</);
+  }
+  assert.match(make_string(comp_container(new_reel(map(...base, page, 'custom')), () => {})), />Elsecustom</);
+  assert.match(make_string(comp_container(new_reel(map(...base, page, false)), () => {})), />Elsefalse</);
+  assert.match(make_string(comp_container(new_reel(map(...base, page, 0)), () => {})), />Else0</);
+});
 const field = (value, key) => c.option_$o_unwrap(c.get(value, key));
 const nth = (value, index) => c.option_$o_unwrap(c.nth(value, index));
 const day = (year, date, food, place) => map(t.date, date, t.time, new Date(year, 0, 1, 12).getTime(), t.food, food, t.place, place);
