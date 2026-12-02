@@ -42,8 +42,9 @@
                   :place-analysis $ comp-place-analysis (record-values records) (app.schema/read-year router)
                   _ $ div ({})
                     <> $ match (get store :page)
-                      (:some page) (str |Else page)
-                      (:none) (str |Else nil)
+                      (:some page)
+                        if (nil? page) |Else $ str |Else page
+                      (:none) |Else
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
