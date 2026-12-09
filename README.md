@@ -6,7 +6,7 @@
 
 配对正式 **Calcit / @calcit/procs 0.61.0**、Caps 0.1.2、Node 24 和 Yarn 4.18.0。升级后重启开发服务并刷新页面，避免混用旧 runtime。
 
-日记仍为原 Map 数据格式。分词、Luxon 周分组、年份筛选、编辑往返、本地 Date 时区与失败行为保持。页面只接受手动导入，不自动读取真实日记，也不自动保存或恢复导入内容；刷新仍回到初始状态。
+日记仍为原 Map 数据格式。分词、Luxon 周分组、年份筛选、编辑往返、本地 Date 时区与失败行为保持。页面只接受手动导入，不自动读取真实日记，也不自动保存或恢复导入内容；刷新仍回到初始状态。 导航事件已补充类型，Date 构造使用命名空间写法；这是 0.62 迁移准备，旧 Respo 和开放日记数据边界仍待处理。
 
 ## 开发
 
@@ -35,7 +35,7 @@ yarn dev
 
 ## 部署
 
-仅上传前端 dist/。VITE_BASE_URL 控制资源路径，生产 COS 前缀为 Memkits/diary-viewer/，PR 使用独立的 PR/run/attempt 前缀。COS action v1.2.0 自身验证引用与公开内容，不叠加上传校验脚本。原服务器路径 /web-assets/repo/${github.repository} 保持，PR 不运行生产 rsync。
+仅上传前端 dist/。VITE_BASE_URL 控制资源路径，生产 COS 前缀为 Memkits/diary-viewer/，PR 使用独立的 PR/run/attempt 前缀。COS action v1.3.0 自身验证引用与公开内容，不叠加上传校验脚本。原服务器路径 /web-assets/repo/${github.repository} 保持，PR 不运行生产 rsync。
 
 模板：[respo-calcit-workflow](https://github.com/calcit-lang/respo-calcit-workflow)。
 

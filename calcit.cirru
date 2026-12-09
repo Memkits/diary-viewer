@@ -73,6 +73,10 @@
             div
               {}
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate code None
                 :style $ .merge
                   {} (:padding "|0 8px") (:margin "|0 8px") (:cursor :pointer)
@@ -281,18 +285,38 @@
               {} $ :style ui/row-middle
               a $ {} (:style ui/link) (:inner-text |Group)
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate new-page None
               a $ {} (:style ui/link) (:inner-text "|Group 2021")
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2021
               a $ {} (:style ui/link) (:inner-text "|Group 2020")
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2020
               a $ {} (:style ui/link) (:inner-text "|Group 2019")
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2019
               a $ {} (:style ui/link) (:inner-text "|Group 2018")
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2018
           :examples $ []
           :schema $ quote $ Fn Tag (-> respo.schema/Component)
@@ -641,7 +665,7 @@
         'get-year $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn get-year (x)
             let
-                d $ js-cast (new js/Date x) 'app.js-adapter/DateYearHost
+                d $ js-cast (calcit.js/new js/Date x) 'app.js-adapter/DateYearHost
               d .get-full-year
           :examples $ []
           :schema $ quote $ Fn RecordTime (-> Number) (:features :js-ffi)
