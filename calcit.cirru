@@ -27,8 +27,12 @@
                 div
                   {} $ :style $ .merge ui/row-middle
                     {} $ :border-bottom $ str "|1px solid " (hsl 0 0 90)
-                  render-entry |Home :home $ = route-name $ Some :home
-                  render-entry |Editor :editor $ = route-name $ Some :editor
+                  render-entry |Home :home $ match route-name
+                    (:some v) (identical? v :home)
+                    (:none) false
+                  render-entry |Editor :editor $ match route-name
+                    (:some v) (identical? v :editor)
+                    (:none) false
                 match
                   match route-name
                     (:some value)
@@ -40,11 +44,10 @@
                   :editor $ comp-editor (>> states :editor) records
                   :food-analysis $ comp-food-analysis (record-values records) (app.schema/read-year router)
                   :place-analysis $ comp-place-analysis (record-values records) (app.schema/read-year router)
-                  _ $ div ({})
-                    <> $ match (get store :page)
-                      (:some page)
-                        if (nil? page) |Else $ str |Else page
-                      (:none) |Else
+                  _ $ comp-fallback $ match (get store :page)
+                    (:some page)
+                      if (nil? page) |Else $ str |Else page
+                    (:none) |Else
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
@@ -59,6 +62,11 @@
             :generics StoreValue
             :features :js-ffi :state
             :open :decode
+        'comp-fallback $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defcomp comp-fallback (text)
+            div ({}) (<> text)
+          :examples $ []
+          :schema $ quote $ Fn String (-> respo.schema/Component)
         'record-values $ %{} 'CodeEntry
           :doc "|Project the stored records in their existing traversal order for views that do not use record IDs."
           :code $ quote $ defn record-values (records)
@@ -107,19 +115,18 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-editor (states records)
             let
-                cursor $ decode-map-as
-                  .unwrap-or (get states :cursor) ([])
-                  List respo.schema/CoordKey
-                state $ decode-map-as
-                  match (get states :data)
-                    (:some value)
-                      if
-                        or (nil? value) (identical? false value)
-                        {} $ :text $ format-cirru-edn records
-                        , value
-                    (:none)
-                      {} $ :text $ format-cirru-edn records
-                  Map Tag String
+                cursor $ match (get states :cursor)
+                  (:some v)
+                    decode-map-as v $ List respo.schema/CoordKey
+                  (:none) ([])
+                state $ match (get states :data)
+                  (:some value)
+                    match value
+                      (Map m)
+                        decode-map-as m $ Map Tag String
+                      _ $ {} $ :text (format-cirru-edn records)
+                  (:none)
+                    {} $ :text $ format-cirru-edn records
               div
                 {} $ :style $ .merge ui/expand
                   {} $ :padding 16
@@ -138,15 +145,15 @@
                   {} $ :style $ {} (:padding "|16px 0")
                   button $ {} (:style ui/button) (:inner-text |Analyze)
                     :on-click $ fn (e d!)
-                      d! $ app.schema/Op :records $ app.schema/read-records
-                        parse-cirru-edn $ .unwrap $ get state :text
+                      d! $ app.schema/Op :records $ app.schema/parse-records
+                        .unwrap $ get state :text
                       d! $ app.schema/Op :states cursor None
                       d! $ app.schema/Op :navigate :home None
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic StateValue)
+          :schema $ quote $ Fn respo.schema/States
             Map RecordKey $ Map Tag RecordValue
             -> respo.schema/Component
-            :generics StateValue RecordKey RecordValue
+            :generics RecordKey RecordValue
             :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.editor
@@ -323,19 +330,18 @@
         'comp-viewer $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-viewer (states records)
             let
-                cursor $ decode-map-as
-                  .unwrap-or (get states :cursor) ([])
-                  List respo.schema/CoordKey
-                state $ decode-map-as
-                  match (get states :data)
-                    (:some value)
-                      if
-                        or (nil? value) (identical? false value)
-                        {} $ :tag :food
-                        , value
-                    (:none)
-                      {} $ :tag :food
-                  Map Tag Tag
+                cursor $ match (get states :cursor)
+                  (:some v)
+                    decode-map-as v $ List respo.schema/CoordKey
+                  (:none) ([])
+                state $ match (get states :data)
+                  (:some value)
+                    match value
+                      (Map m)
+                        decode-map-as m $ Map Tag Tag
+                      _ $ {} $ :tag :food
+                  (:none)
+                    {} $ :tag :food
                 selected-tag $ .unwrap $ get state :tag
               div
                 {} $ :style $ .merge ui/expand ui/column
@@ -417,10 +423,10 @@
                                         :font-family ui/font-fancy
                                     <> $ :text day
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic StateValue)
+          :schema $ quote $ Fn respo.schema/States
             List $ Map Tag RecordValue
             -> respo.schema/Component
-            :generics StateValue RecordValue
+            :generics RecordValue
             :open :decode
         'style-tag $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def style-tag
@@ -500,7 +506,7 @@
           :code $ quote $ defref *reel (typed/new-reel schema/store)
           :examples $ []
           :schema $ quote $ Ref
-            typed/State schema/Op $ Map Tag Dynamic
+            typed/State schema/Op $ Map Tag respo.schema/StateValue
         'dispatch-resolved! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-resolved! (op)
             hint-fn $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi)
@@ -513,10 +519,7 @@
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi :state)
         'load-records! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn load-records! (source)
-            match (source .parse-json)
-              (:ok data)
-                dispatch-resolved! $ app.schema/Op :records $ schema/read-records data
-              (:err message) (raise message)
+            dispatch-resolved! $ app.schema/Op :records $ schema/parse-json-records source
           :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :state)
         'main! $ %{} 'CodeEntry (:doc |)
@@ -591,23 +594,116 @@
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey)
-              Option $ Map Tag Dynamic
-            :records $ Map Dynamic $ Map Tag Dynamic
+              Option $ Map Tag respo.schema/StateValue
+            :records $ Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
             :navigate Tag $ Option Number
-            :hydrate-storage $ Map Tag Dynamic
+            :hydrate-storage $ Map Tag respo.schema/StateValue
           :examples $ []
           :schema $ quote EnumDef
         'ResolvedOp $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion ResolvedOp Op reel.typed/Control
           :examples $ []
           :schema $ quote UnionDef
+        'edn->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn edn->state-value (v)
+            match v
+              (:nil) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:tag s) (to-tag s)
+              (:symbol s) s
+              (:list xs) (map xs edn->state-value)
+              (:set xs) (map xs edn->state-value)
+              (:map m)
+                foldl (.to-list m) ({})
+                  fn (acc pair)
+                    let
+                        k $ edn->state-value $ .unwrap (get pair 0)
+                        val $ edn->state-value $ .unwrap (get pair 1)
+                      assoc acc k val
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> respo.schema/StateValue)
+        'json->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn json->state-value (v)
+            match v
+              (:null) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:array xs) (map xs json->state-value)
+              (:object m)
+                foldl
+                  .to-list $ keys m
+                  assert-type ({}) (Map Tag respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc (to-tag k)
+                      json->state-value $ .unwrap $ &map:get m k
+          :examples $ []
+          :schema $ quote $ Fn JsonValue (-> respo.schema/StateValue)
+        'parse-json-records $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-json-records (source)
+            match (json:parse source)
+              (:ok jv)
+                match jv
+                  (:object m)
+                    foldl
+                      .to-list $ keys m
+                      assert-type ({})
+                        Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
+                      fn (acc k)
+                        let
+                            rec-jv $ .unwrap $ &map:get m k
+                          match rec-jv
+                            (:object rm)
+                              let
+                                  rec $ foldl
+                                    .to-list $ keys rm
+                                    assert-type ({}) (Map Tag respo.schema/StateValue)
+                                    fn (racc rk)
+                                      assoc racc (to-tag rk)
+                                        json->state-value $ .unwrap $ &map:get rm rk
+                                assoc acc k rec
+                            _ $ raise |Expected-record-object
+                  _ $ raise |Expected-records-object
+              (:err msg) (raise msg)
+          :examples $ []
+          :schema $ quote $ Fn String
+            -> $ Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
+        'parse-records $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-records (raw)
+            match (edn:parse raw)
+              (:ok edn)
+                read-records $ edn->state-value edn
+              (:err msg) (raise msg)
+          :examples $ []
+          :schema $ quote $ Fn String
+            -> $ Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
+            :open :decode
         'read-records $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-records (value)
-            decode-map-as value $ Map Dynamic $ Map Tag Dynamic
+            let
+                raw $ decode-map-as value $ Map Dynamic Dynamic
+              foldl
+                .to-list $ keys raw
+                assert-type ({})
+                  Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
+                fn (acc k)
+                  let
+                      rec-raw $ decode-map-as
+                        .unwrap $ &map:get raw k
+                        Map Tag Dynamic
+                      rec $ foldl
+                        .to-list $ keys rec-raw
+                        assert-type ({}) (Map Tag respo.schema/StateValue)
+                        fn (racc rk)
+                          assoc racc rk $ respo.schema/state-value $ .unwrap (&map:get rec-raw rk)
+                    assoc acc (respo.schema/state-value k) rec
           :examples $ []
           :schema $ quote $ Fn Input
-            -> $ Map Dynamic $ Map Tag Dynamic
+            -> $ Map respo.schema/StateValue $ Map Tag respo.schema/StateValue
             :generics Input
+            :open :decode
         'read-year $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-year (router)
             match (get router :data)
@@ -626,9 +722,9 @@
             {}
               :states $ {}
               :records $ {}
-              :router $ {} (:name :home) (:data nil)
+              :router $ {} (:name :home) (:data None)
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag respo.schema/StateValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
@@ -638,21 +734,21 @@
             match op
               (:states cursor s)
                 match s
-                  (:some state)
-                    decode-map-as (update-states store cursor state) (Map Tag Dynamic)
-                  (:none)
-                    decode-map-as (update-states store cursor nil) (Map Tag Dynamic)
-              (:records op-data) (assoc store :records op-data)
+                  (:some state) (update-states store cursor state)
+                  (:none) (update-states store cursor nil)
+              (:records op-data)
+                assoc store :records $ respo.schema/state-value op-data
               (:navigate name year)
                 assoc store :router $ match year
                   (:some selected)
-                    {} (:name name) (:data selected)
+                    respo.schema/state-value $ {} (:name name) (:data selected)
                   (:none)
-                    {} $ :name name
+                    respo.schema/state-value $ {} $ :name name
               (:hydrate-storage op-data) op-data
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) app.schema/Op String Number
-            -> $ Map Tag Dynamic
+          :schema $ quote $ Fn (Map Tag respo.schema/StateValue) app.schema/Op String Number
+            -> $ Map Tag respo.schema/StateValue
+            :features :js-ffi
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
           :require $ respo.cursor :refer $ update-states
