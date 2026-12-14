@@ -30,7 +30,7 @@ test('unknown route renders its fallback for missing or nil pages', () => {
   assert.match(make_string(comp_container(new_reel(map(...base, page, 0)), () => {})), />Else0</);
 });
 const field = (value, key) => c.option_$o_unwrap(c.get(value, key));
-const nth = (value, index) => c.option_$o_unwrap(c.nth(value, index));
+const nth = (value, index) => c.option_$o_unwrap(c.get(value, index));
 const day = (year, date, food, place) => map(t.date, date, t.time, new Date(year, 0, 1, 12).getTime(), t.food, food, t.place, place);
 const records = map('2021-01-01', day(2021, '2021-01-01', 'rice, noodle', 'City Park, Train Station'), '2020-01-01', day(2020, '2020-01-01', 'soup', 'Old Town'));
 
@@ -54,8 +54,8 @@ function clickHandler(node, label) {
 }
 
 test('word splitting and Luxon week grouping retain their original meaning', () => {
-  assert.equal(c.to_lispy_string(split_words(c._$L_(), '', 'rice, noodle soup')), c.to_lispy_string(c._$L_('rice', 'noodle', 'soup')));
-  assert.equal(c.to_lispy_string(split_words_comma(c._$L_(), '', 'City Park,  Train Station')), c.to_lispy_string(c._$L_('City Park', 'Train Station')));
+  assert.ok(c._$n__$e_(split_words(c._$L_(), '', 'rice, noodle soup'), c._$L_('rice', 'noodle', 'soup')));
+  assert.ok(c._$n__$e_(split_words_comma(c._$L_(), '', 'City Park,  Train Station'), c._$L_('City Park', 'Train Station')));
   assert.equal(week_key('2021-01-01'), '2021-00');
   assert.equal(week_key('2021-01-07'), '2021-01');
   assert.equal(weekday('2021-01-01'), DateTime.fromISO('2021-01-01').toFormat('EEE'));
@@ -83,7 +83,7 @@ test('viewer and food/place analysis render records and respect the selected yea
   const group = clickHandler(comp_viewer(map(), values), 'Group 2021');
   assert.equal(typeof group, 'function');
   group(null, operation => {
-    assert.equal(c.option_$o_unwrap(c.enum_definition(operation)), Op);
+    assert.equal(operation.__enum, Op.name);
     router = field(updater(map(t.router, map(t.name, t.home)), operation, 'navigation', 0), t.router);
   });
   assert.equal(field(router, t.data), 2021);
@@ -109,7 +109,8 @@ test('Analyze round-trips the editor text and dispatches Enum operations', () =>
   const handler = clickHandler(comp_editor(map(), records), 'Analyze');
   assert.equal(typeof handler, 'function');
   const draft = map(t.text, 'draft');
-  store = updater(store, c._PCT__$o__$o_(Op, t.states, c._$L_(), c.Some(draft)), 'draft', 0);
+  const someTag = c.init_tags(['some']).some;
+  store = updater(store, c._PCT__$o__$o_(Op, t.states, c._$L_(), c._PCT__$o__$o_(c.Option, someTag, draft)), 'draft', 0);
   assert.ok(c._$n__$e_(field(field(store, t.states), t.data), draft));
   handler(null, (op) => { store = updater(store, op, 'edit', 1); });
   assert.equal(field(field(store, t.states), t.data), null);
