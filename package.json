@@ -20,7 +20,7 @@
     "vite": "8.3.1"
   },
   "dependencies": {
-    "@calcit/procs": "0.65.0-rc.1",
+    "@calcit/procs": "0.66.0-rc.4",
     "luxon": "3.7.2"
   }
 }
