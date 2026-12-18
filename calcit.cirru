@@ -81,7 +81,7 @@
             div
               {}
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
@@ -135,7 +135,7 @@
                   :value $ .unwrap $ get state :text
                   :placeholder "|EDN piece of diaries storage, keys are dates"
                   :on-input $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn app.schema/Op $ -> Unit
                       -> Unit
                     d! $ app.schema/Op :states cursor $ Some
@@ -176,10 +176,9 @@
                       (:some value) (decode-map-as value String)
                       (:none) |
                   mapcat $ fn (chunk)
-                    hint-fn $ Fn String $ -> (List String)
+                    fn-type $ Fn String $ -> (List String)
                     split-words ([]) | chunk
                   filter $ fn (x)
-                    hint-fn $ Fn String $ -> Bool
                     not $ .blank? x
                   frequencies
               div
@@ -233,10 +232,9 @@
                       (:some value) (decode-map-as value String)
                       (:none) |
                   mapcat $ fn (chunk)
-                    hint-fn $ Fn String $ -> (List String)
+                    fn-type $ Fn String $ -> (List String)
                     split-words-comma ([]) | chunk
                   filter $ fn (x)
-                    hint-fn $ Fn String $ -> Bool
                     not $ .blank? x
                   frequencies
               div
@@ -292,35 +290,35 @@
               {} $ :style ui/row-middle
               a $ {} (:style ui/link) (:inner-text |Group)
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
                   d! $ app.schema/Op :navigate new-page None
               a $ {} (:style ui/link) (:inner-text "|Group 2021")
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2021
               a $ {} (:style ui/link) (:inner-text "|Group 2020")
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2020
               a $ {} (:style ui/link) (:inner-text "|Group 2019")
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
                   d! $ app.schema/Op :navigate new-page $ Some 2019
               a $ {} (:style ui/link) (:inner-text "|Group 2018")
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
@@ -373,7 +371,7 @@
                   -> records
                     .foldl ([])
                       fn (days info)
-                        hint-fn $ Fn (List DayEntry) (Map Tag RecordValue)
+                        fn-type $ Fn (List DayEntry) (Map Tag RecordValue)
                           -> $ List DayEntry
                         match (get info selected-tag)
                           (:some content)
@@ -386,18 +384,15 @@
                               , days
                           (:none) days
                     group-by $ fn (day)
-                      hint-fn $ Fn DayEntry $ -> String
                       week-key $ :date day
                     map-list-kv $ fn (week days) (WeekGroup :week week :days days)
                     .sort $ fn (a b)
-                      hint-fn $ Fn WeekGroup WeekGroup $ -> Number
+                      fn-type $ Fn WeekGroup WeekGroup $ -> Number
                       &compare (:week a) (:week b)
                     .map $ fn (group)
                       let
                           days-info $ .sort-by (:days group)
-                            fn (day)
-                              hint-fn $ Fn DayEntry $ -> String
-                              :date day
+                            fn (day) (:date day)
                         keyed-element (:week group)
                           div
                             {} $ :style $ {} (:padding-top 8)
@@ -407,7 +402,6 @@
                             keyed->
                               {} $ :style $ .merge ui/row ({})
                               map days-info $ fn (day)
-                                hint-fn $ Fn DayEntry $ -> respo.schema/ChildPair
                                 keyed-element (:date day)
                                   div
                                     {} $ :style $ .merge ui/expand
@@ -513,7 +507,7 @@
             typed/State schema/Op $ Map Tag respo.schema/StateValue
         'dispatch-resolved! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-resolved! (op)
-            hint-fn $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi)
+            fn-type $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
@@ -568,7 +562,7 @@
             render-with! mount-target
               fn () $ comp-container @*reel on-control!
               fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op $ -> Unit
                 when config/dev? $ println |Dispatch: op
                 dispatch-resolved! op
           :examples $ []
